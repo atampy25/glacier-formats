@@ -89,7 +89,10 @@ pub enum MaterialError {
 	InvalidVector,
 
 	#[error("invalid hex: {0}")]
-	InvalidHex(#[from] ParseIntError)
+	InvalidHex(#[from] ParseIntError),
+
+	#[error("invalid format: {0}")]
+	InvalidFormat(&'static str)
 }
 
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -465,7 +468,7 @@ impl MaterialEntity {
 				}
 
 				MaterialOverride::Color(value) => {
-					if value.len() > 7 {
+					if value.len() == 9 {
 						let r =
 							u8::from_str_radix(&value.chars().skip(1).take(2).collect::<String>(), 16)? as f32 / 255.0;
 
@@ -485,7 +488,7 @@ impl MaterialEntity {
 						matt.extend_from_slice(&g.to_le_bytes());
 						matt.extend_from_slice(&b.to_le_bytes());
 						matt.extend_from_slice(&a.to_le_bytes());
-					} else {
+					} else if value.len() == 7 {
 						let r =
 							u8::from_str_radix(&value.chars().skip(1).take(2).collect::<String>(), 16)? as f32 / 255.0;
 
@@ -501,6 +504,10 @@ impl MaterialEntity {
 						matt.extend_from_slice(&r.to_le_bytes());
 						matt.extend_from_slice(&g.to_le_bytes());
 						matt.extend_from_slice(&b.to_le_bytes());
+					} else {
+						return Err(MaterialError::InvalidFormat(
+							"colours must be in the format #RRGGBB or #RRGGBBAA"
+						));
 					}
 				}
 
@@ -2525,39 +2532,50 @@ fn to_intermediate(binder: Binder) -> Result<IntermediateMaterialProperty> {
 							]),
 
 							MaterialPropertyValue::Colour { enabled, value } => {
-								if value.len() > 7 {
+								if value.len() == 9 {
 									let r = u8::from_str_radix(&value.chars().skip(1).take(2).collect::<String>(), 16)?
-										as f32 / 255.0;
+										as f32
+										/ 255.0;
 
 									let g = u8::from_str_radix(&value.chars().skip(3).take(2).collect::<String>(), 16)?
-										as f32 / 255.0;
+										as f32
+										/ 255.0;
 
 									let b = u8::from_str_radix(&value.chars().skip(5).take(2).collect::<String>(), 16)?
-										as f32 / 255.0;
+										as f32
+										/ 255.0;
 
 									let a = u8::from_str_radix(&value.chars().skip(7).take(2).collect::<String>(), 16)?
-										as f32 / 255.0;
+										as f32
+										/ 255.0;
 
 									IntermediateMaterialProperty::Color4(vec![
 										IntermediateMaterialProperty::Name(name),
 										IntermediateMaterialProperty::Enabled(if enabled { 1 } else { 0 }),
 										IntermediateMaterialProperty::Value(FloatVal::Vector(vec![r, g, b, a])),
 									])
-								} else {
+								} else if value.len() == 7 {
 									let r = u8::from_str_radix(&value.chars().skip(1).take(2).collect::<String>(), 16)?
-										as f32 / 255.0;
+										as f32
+										/ 255.0;
 
 									let g = u8::from_str_radix(&value.chars().skip(3).take(2).collect::<String>(), 16)?
-										as f32 / 255.0;
+										as f32
+										/ 255.0;
 
 									let b = u8::from_str_radix(&value.chars().skip(5).take(2).collect::<String>(), 16)?
-										as f32 / 255.0;
+										as f32
+										/ 255.0;
 
 									IntermediateMaterialProperty::Color(vec![
 										IntermediateMaterialProperty::Name(name),
 										IntermediateMaterialProperty::Enabled(if enabled { 1 } else { 0 }),
 										IntermediateMaterialProperty::Value(FloatVal::Vector(vec![r, g, b])),
 									])
+								} else {
+									return Err(MaterialError::InvalidFormat(
+										"colours must be in the format #RRGGBB or #RRGGBBAA"
+									));
 								}
 							}
 						}
