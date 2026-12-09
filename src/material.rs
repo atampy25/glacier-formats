@@ -1603,8 +1603,7 @@ impl MaterialInstance {
 				resource: descriptor,
 				flags: ReferenceFlags {
 					reference_type: ReferenceType::Normal,
-					acquired: false,
-					language_code: 0b0001_1111
+					..Default::default()
 				}
 			});
 
@@ -1831,8 +1830,7 @@ fn generate_property(
 					resource: id,
 					flags: ReferenceFlags {
 						reference_type: ReferenceType::Normal,
-						acquired: false,
-						language_code: 0b0001_1111
+						..Default::default()
 					}
 				});
 
