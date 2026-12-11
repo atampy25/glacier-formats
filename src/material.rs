@@ -243,8 +243,7 @@ impl MaterialEntity {
 											usize::try_from(texture_dependency_index).unwrap()
 										)
 									})?
-									.resource
-									.to_owned()
+									.id
 							))
 						} else {
 							MaterialOverride::Texture(None)
@@ -408,8 +407,7 @@ impl MaterialEntity {
 				.references
 				.get(2)
 				.ok_or(MaterialError::InvalidDependency(2))?
-				.resource
-				.to_owned(),
+				.id,
 			overrides: properties.into_iter().collect()
 		}
 	}
@@ -424,15 +422,15 @@ impl MaterialEntity {
 
 		let mut matt_references = vec![
 			ResourceReference {
-				resource: "00B4B11DA327CAD0".parse().unwrap(),
+				id: "00B4B11DA327CAD0".parse().unwrap(),
 				flags: ReferenceFlags::default()
 			},
 			ResourceReference {
-				resource: self.blueprint.to_owned(),
+				id: self.blueprint.to_owned(),
 				flags: ReferenceFlags::default()
 			},
 			ResourceReference {
-				resource: self.material,
+				id: self.material,
 				flags: ReferenceFlags {
 					reference_type: ReferenceType::Normal,
 					..ReferenceFlags::default()
@@ -447,7 +445,7 @@ impl MaterialEntity {
 			match prop_val {
 				MaterialOverride::Texture(Some(id)) => {
 					matt_references.push(ResourceReference {
-						resource: id,
+						id: id,
 						flags: ReferenceFlags {
 							reference_type: ReferenceType::Normal,
 							..ReferenceFlags::default()
@@ -558,7 +556,7 @@ impl MaterialEntity {
 					compressed: ResourceMetadata::infer_compressed("MATB".try_into().unwrap()),
 					scrambled: ResourceMetadata::infer_scrambled("MATB".try_into().unwrap()),
 					references: vec![ResourceReference {
-						resource: "00A1595C0918E2C9".parse().unwrap(),
+						id: "00A1595C0918E2C9".parse().unwrap(),
 						flags: ReferenceFlags::default()
 					}]
 				}
@@ -1512,14 +1510,8 @@ impl MaterialInstance {
 			name,
 			material_type: material_type.parse()?,
 			tags,
-			class: mati_metadata
-				.references
-				.get(mate_index as usize)
-				.map(|x| x.resource.to_owned()),
-			descriptor: mati_metadata
-				.references
-				.get(eres_index as usize)
-				.map(|x| x.resource.to_owned()),
+			class: mati_metadata.references.get(mate_index as usize).map(|x| x.id),
+			descriptor: mati_metadata.references.get(eres_index as usize).map(|x| x.id),
 			class_flags: ClassFlags::from_u32(class_flags),
 			instance_flags: InstanceFlags::from_u32(instance_flags),
 			binder
@@ -1581,7 +1573,7 @@ impl MaterialInstance {
 
 		if let Some(class) = self.class {
 			mati_references.push(ResourceReference {
-				resource: class,
+				id: class,
 				flags: ReferenceFlags::default()
 			});
 
@@ -1600,7 +1592,7 @@ impl MaterialInstance {
 
 		if let Some(descriptor) = self.descriptor {
 			mati_references.push(ResourceReference {
-				resource: descriptor,
+				id: descriptor,
 				flags: ReferenceFlags {
 					reference_type: ReferenceType::Normal,
 					..Default::default()
@@ -1827,7 +1819,7 @@ fn generate_property(
 
 			if let Some(id) = val {
 				mati_references.push(ResourceReference {
-					resource: id,
+					id: id,
 					flags: ReferenceFlags {
 						reference_type: ReferenceType::Normal,
 						..Default::default()
@@ -2009,8 +2001,7 @@ fn parse_material_property(
 						mati_references
 							.get(value as usize)
 							.ok_or(MaterialError::InvalidDependency(value as usize))?
-							.resource
-							.to_owned()
+							.id
 					)
 				} else {
 					None

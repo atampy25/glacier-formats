@@ -269,7 +269,7 @@ impl WwiseEvent {
 						.references
 						.get(wem_index)
 						.ok_or(WwevError::InvalidReference(wem_index))?
-						.resource,
+						.id,
 					prefetched_data: Some(prefetched_data)
 				});
 			} else {
@@ -280,7 +280,7 @@ impl WwiseEvent {
 						.references
 						.get(wem_index)
 						.ok_or(WwevError::InvalidReference(wem_index))?
-						.resource,
+						.id,
 					prefetched_data: None
 				});
 			}
@@ -297,13 +297,13 @@ impl WwiseEvent {
 					.references
 					.get(idx as usize)
 					.ok_or(WwevError::InvalidReference(idx as usize))?
-					.resource
+					.id
 			} else {
 				wwev_metadata
 					.references
 					.first()
 					.ok_or(WwevError::InvalidReference(0))?
-					.resource
+					.id
 			},
 			fx: fx_reference
 				.filter(|&idx| idx != u32::MAX)
@@ -311,7 +311,7 @@ impl WwiseEvent {
 					wwev_metadata
 						.references
 						.get(idx as usize)
-						.map(|x| x.resource)
+						.map(|x| x.id)
 						.ok_or(WwevError::InvalidReference(idx as usize))
 				})
 				.transpose()?,
@@ -321,7 +321,7 @@ impl WwiseEvent {
 					wwev_metadata
 						.references
 						.get(idx as usize)
-						.map(|x| x.resource)
+						.map(|x| x.id)
 						.ok_or(WwevError::InvalidReference(idx as usize))
 				})
 				.transpose()?,
@@ -344,7 +344,7 @@ impl WwiseEvent {
 			compressed: ResourceMetadata::infer_compressed("WWEV".try_into().unwrap()),
 			scrambled: ResourceMetadata::infer_scrambled("WWEV".try_into().unwrap()),
 			references: [ResourceReference {
-				resource: self.soundbank,
+				id: self.soundbank,
 				flags: ReferenceFlags::default()
 			}]
 			.into_iter()
@@ -353,7 +353,7 @@ impl WwiseEvent {
 					&& let Some(fx) = self.fx
 				{
 					vec![ResourceReference {
-						resource: fx,
+						id: fx,
 						flags: ReferenceFlags {
 							reference_type: ReferenceType::Weak, // no idea what type this should be, WavFX is unused in H1
 							..Default::default()
@@ -368,7 +368,7 @@ impl WwiseEvent {
 					&& let Some(metadata) = self.metadata
 				{
 					vec![ResourceReference {
-						resource: metadata,
+						id: metadata,
 						flags: ReferenceFlags {
 							reference_type: ReferenceType::Weak,
 							..Default::default()
@@ -379,7 +379,7 @@ impl WwiseEvent {
 				}
 			)
 			.chain(self.streamed.iter().map(|x| ResourceReference {
-				resource: x.source,
+				id: x.source,
 				flags: ReferenceFlags {
 					reference_type: ReferenceType::Weak, // FIXME: Media type for legacy support?
 					..Default::default()
@@ -395,11 +395,7 @@ impl WwiseEvent {
 
 		if version == GlacierGame::FL {
 			wwev.push(if let Some(metadata) = self.metadata {
-				wwev_meta
-					.references
-					.iter()
-					.position(|x| x.resource == metadata)
-					.unwrap() as u8
+				wwev_meta.references.iter().position(|x| x.id == metadata).unwrap() as u8
 			} else {
 				0
 			});
@@ -412,7 +408,7 @@ impl WwiseEvent {
 			// WavFX reference
 			wwev.extend_from_slice(
 				&if let Some(fx) = self.fx {
-					wwev_meta.references.iter().position(|x| x.resource == fx).unwrap() as u32
+					wwev_meta.references.iter().position(|x| x.id == fx).unwrap() as u32
 				} else {
 					u32::MAX
 				}
@@ -424,7 +420,7 @@ impl WwiseEvent {
 				&(wwev_meta
 					.references
 					.iter()
-					.position(|x| x.resource == self.soundbank)
+					.position(|x| x.id == self.soundbank)
 					.unwrap() as u32)
 					.to_le_bytes()
 			);
@@ -449,12 +445,7 @@ impl WwiseEvent {
 
 		for audio in self.streamed {
 			wwev.extend_from_slice(
-				&(wwev_meta
-					.references
-					.iter()
-					.position(|x| x.resource == audio.source)
-					.unwrap() as u32)
-					.to_le_bytes()
+				&(wwev_meta.references.iter().position(|x| x.id == audio.source).unwrap() as u32).to_le_bytes()
 			);
 
 			wwev.extend_from_slice(&audio.wem_id.to_le_bytes());

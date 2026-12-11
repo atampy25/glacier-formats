@@ -1482,8 +1482,7 @@ impl SoundDefinitions {
 								.references
 								.get(usize::try_from(dlge_index)?)
 								.ok_or_else(|| SdefError::InvalidDependency(usize::try_from(dlge_index).unwrap()))?
-								.resource
-								.to_owned()
+								.id
 						)
 					} else {
 						None
@@ -1521,8 +1520,7 @@ impl SoundDefinitions {
 								.references
 								.get(usize::try_from(dlge_index)?)
 								.ok_or_else(|| SdefError::InvalidDependency(usize::try_from(dlge_index).unwrap()))?
-								.resource
-								.to_owned()
+								.id
 						)
 					} else {
 						None
@@ -1572,10 +1570,9 @@ impl SoundDefinitions {
 
 				if let Some(dlge) = dlge {
 					metadata.references.push(ResourceReference {
-						resource: dlge,
+						id: dlge,
 						flags: ReferenceFlags {
 							reference_type: ReferenceType::Normal,
-							acquired: false,
 							..Default::default()
 						}
 					});
@@ -1608,10 +1605,9 @@ impl SoundDefinitions {
 
 					if let Some(dlge) = dlge {
 						metadata.references.push(ResourceReference {
-							resource: dlge,
+							id: dlge,
 							flags: ReferenceFlags {
 								reference_type: ReferenceType::Normal,
-								acquired: false,
 								..Default::default()
 							}
 						});
